@@ -3,7 +3,6 @@
 Examples:
   python medcalc.py bsa 70 175
   python medcalc.py crcl 60 80 1.0 m
-  python medcalc.py calvert 5 100
   python medcalc.py egfr 60 1.0 m
   python medcalc.py bmi 70 175
 """
@@ -20,6 +19,5 @@ def main(a):
     elif c=='bmi': print(round(float(x[0])/(float(x[1])/100)**2,1))
     elif c=='crcl': print(round(crcl(float(x[0]),float(x[1]),float(x[2]),x[3]),0),'mL/min')
     elif c=='egfr': print(round(egfr(float(x[0]),float(x[1]),x[2]),0),'mL/min/1.73m2')
-    elif c=='calvert': print(round(float(x[0])*(min(float(x[1]),125)+25)),'mg (GFR capped at 125)')
     else: print(__doc__)
 main(sys.argv[1:])
