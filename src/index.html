@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>صندوق أدوات د. محمد | %%COUNT%% أداة مجانية للأطباء وصناع المحتوى</title><meta name="description" content="%%COUNT%% أداة مجانية: حاسبات أورام وطب، أدوات كتابة المحتوى والسوشيال ميديا، SEO ووردبريس، صور، أمان وإنتاجية. تعمل على جهازك بدون رفع بيانات."><link rel="stylesheet" href="assets/style.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f766e"><link rel="icon" href="assets/icon.svg"><meta property="og:title" content="صندوق أدوات د. محمد"><meta property="og:description" content="%%COUNT%% أداة مجانية للأطباء وصناع المحتوى والمواقع"></head><body>
+<header class="top"><div class="wrap row" style="padding:0 16px"><a class="brand" href="./"><i>🧰</i> صندوق أدوات د. محمد</a><span class="nav"><a href="#tools">الأدوات</a><a href="#cats">التصنيفات</a><a href="#install" id="inst">ثبّت التطبيق</a></span></div></header>
+<section class="hero"><h1>كل أدواتك في مكان واحد<br>للطبيب وصانع المحتوى</h1><p>%%COUNT%% أداة عملية مجانية: حاسبات أورام وطب، كتابة وسوشيال ميديا، SEO ووردبريس، صور وألوان، أمان وإنتاجية. بدون تسجيل وبدون رفع بياناتك.</p><div class="sb"><input id="q" type="search" placeholder="🔍 ابحث: BSA، هاشتاج، ضغط صور، كاربوبلاتين..." autocomplete="off"></div><div class="stats"><div><b>%%COUNT%%+</b><span>أداة</span></div><div><b>10</b><span>تصنيفات</span></div><div><b>100%</b><span>خصوصية</span></div><div><b>📱💻</b><span>لاب وموبايل وتابلت</span></div></div></section>
+<div class="wrap" id="tools"><div class="chips" id="chips"></div><h2 class="sec-t" id="ttl">كل الأدوات</h2><div class="grid" id="grid"></div></div>
+<footer>تعمل الأدوات محلياً داخل المتصفح ولا ترسل أي بيانات لأي خادم. الحاسبات الطبية للمساعدة فقط ولا تغني عن الحكم السريري.<br>صُنع بواسطة Instinct لـ د. محمد</footer>
+<script>const DATA=%%DATA%%;let cat='all';
+function draw(){const q=document.getElementById('q').value.trim().toLowerCase();const g=document.getElementById('grid');g.innerHTML='';
+const L=DATA.tools.filter(t=>(cat==='all'||t.cat===cat)&&(!q||(t.t+' '+t.d).toLowerCase().includes(q)));
+document.getElementById('ttl').textContent=(cat==='all'?'كل الأدوات':DATA.cats[cat][1])+' ('+L.length+')';
+L.forEach(t=>{const a=document.createElement('a');a.className='tl';a.href='tools/'+t.id+'.html';a.innerHTML='<b>'+DATA.cats[t.cat][0]+' '+t.t+'</b><span>'+t.d+'</span>';g.appendChild(a)});
+if(!L.length)g.innerHTML='<p>لا توجد نتائج.</p>';
+document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.c===cat))}
+const c=document.getElementById('chips');
+[['all','الكل ('+DATA.tools.length+')'],...Object.entries(DATA.cats).map(([k,v])=>[k,v[0]+' '+v[1]+' ('+DATA.tools.filter(t=>t.cat===k).length+')'])].forEach(([k,l])=>{const b=document.createElement('button');b.className='sec';b.textContent=l;b.dataset.c=k;b.onclick=()=>{cat=k;draw()};c.appendChild(b)});
+document.getElementById('q').oninput=()=>{if(document.getElementById('q').value)cat='all';draw()};draw();
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});document.getElementById('inst').onclick=e=>{if(dp){e.preventDefault();dp.prompt()}else{alert('على الموبايل: من قائمة المتصفح اختر "إضافة إلى الشاشة الرئيسية". على الكمبيوتر: أيقونة التثبيت في شريط العنوان.')}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
