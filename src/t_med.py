@@ -3,24 +3,22 @@ tool('bmi','med','مؤشر كتلة الجسم BMI','يحسب BMI ويصنفه �
 if(need(v.w,v.h))return MISSING;const b=v.w/Math.pow(v.h/100,2);
 const c=b<18.5?'نقص وزن':b<25?'وزن طبيعي':b<30?'زيادة وزن':b<35?'سمنة درجة 1':b<40?'سمنة درجة 2':'سمنة درجة 3';
 return '<div class="big">'+fmt(b,1)+' كجم/م²</div>'+c;''')
-tool('bsa','med','مساحة سطح الجسم BSA','Mosteller وDuBois وHaycock لحساب جرعات العلاج الكيماوي',[N('w','الوزن (كجم)'),N('h','الطول (سم)')],r'''
+tool('bsa','med','مساحة سطح الجسم BSA','Mosteller وDuBois وHaycock لمساحة سطح الجسم (حساب مساحة فقط، بدون أي جرعة)',[N('w','الوزن (كجم)'),N('h','الطول (سم)')],r'''
 if(need(v.w,v.h))return MISSING;
 const m=Math.sqrt(v.h*v.w/3600),d=0.007184*Math.pow(v.w,0.425)*Math.pow(v.h,0.725),hc=0.024265*Math.pow(v.w,0.5378)*Math.pow(v.h,0.3964);
-return rows([['Mosteller',fmt(m,2)+' م²'],['DuBois',fmt(d,2)+' م²'],['Haycock',fmt(hc,2)+' م²']]);''')
+return rows([['Mosteller',fmt(m,2)+' م²'],['DuBois',fmt(d,2)+' م²'],['Haycock',fmt(hc,2)+' م²']])+'<br>الأداة تحسب مساحة السطح فقط، ولا تحسب أي جرعة. الجرعة تُؤخذ من البروتوكول المعتمد.';''')
 tool('crcl','med','تصفية الكرياتينين Cockcroft-Gault','CrCl بالمل/دقيقة، مع خيار الوزن الفعلي أو المثالي أو المعدل',[N('age','العمر (سنة)'),N('w','الوزن الفعلي (كجم)'),N('h','الطول (سم)'),N('scr','الكرياتينين (mg/dL)'),SEX,S('wt','الوزن المستخدم',[('الفعلي','a'),('المثالي','i'),('المعدل','j')],'j')],r'''
 if(need(v.age,v.w,v.h,v.scr)||v.scr<=0)return MISSING;
 const inch=v.h/2.54;const ibw=(v.sex==='m'?50:45.5)+2.3*Math.max(0,inch-60);const adj=ibw+0.4*(v.w-ibw);
 const W=v.wt==='a'?v.w:v.wt==='i'?ibw:adj;
 let c=(140-v.age)*W/(72*v.scr);if(v.sex==='f')c*=0.85;
-return '<div class="big">'+fmt(c,0)+' مل/دقيقة</div>'+rows([['الوزن المستخدم',fmt(W,1)+' كجم'],['الوزن المثالي IBW',fmt(ibw,1)+' كجم']]);''')
+return '<div class="big">'+fmt(c,1)+' مل/دقيقة</div>'+rows([['الوزن المستخدم',fmt(W,1)+' كجم'],['الوزن المثالي IBW',fmt(ibw,1)+' كجم']])+'<br>هذه تصفية كرياتينين تقديرية بالمل/دقيقة، وليست eGFR مفهرساً لمساحة 1.73 م². لا تُخلط بين الوحدتين.';''')
 tool('egfr','med','معدل الترشيح egFR (CKD-EPI 2021)','معادلة CKD-EPI 2021 بدون عامل العرق',[N('age','العمر'),N('scr','الكرياتينين (mg/dL)'),SEX],r'''
 if(need(v.age,v.scr)||v.scr<=0)return MISSING;const f=v.sex==='f';const k=f?0.7:0.9,a=f?-0.241:-0.302;
 let e=142*Math.pow(Math.min(v.scr/k,1),a)*Math.pow(Math.max(v.scr/k,1),-1.2)*Math.pow(0.9938,v.age)*(f?1.012:1);
 const st=e>=90?'G1':e>=60?'G2':e>=45?'G3a':e>=30?'G3b':e>=15?'G4':'G5';
-return '<div class="big">'+fmt(e,0)+' مل/دقيقة/1.73م²</div>مرحلة الكلى المزمن: '+st;''')
-tool('calvert','med','جرعة كاربوبلاتين Calvert','الجرعة = AUC × (GFR + 25)',[N('auc','AUC المستهدف',5),N('gfr','GFR (مل/دقيقة)'),K('cap','تحديد GFR بحد أقصى 125',True)],r'''
-if(need(v.auc,v.gfr))return MISSING;const g=v.cap?Math.min(v.gfr,125):v.gfr;const d=v.auc*(g+25);
-return '<div class="big">'+fmt(d,0)+' ملجم</div>GFR المستخدم: '+fmt(g,0)+(v.cap&&v.gfr>125?' (تم تحديده عند 125)':'')+'<br>أقصى جرعة عند AUC '+v.auc+' = '+fmt(v.auc*150,0)+' ملجم';''')
+return '<div class="big">'+fmt(e,0)+' مل/دقيقة/1.73م²</div>مرحلة الكلى المزمن: '+st+'<br>القيمة مفهرسة لمساحة سطح 1.73 م² وليست GFR مطلقاً بالمل/دقيقة. للتحويل إلى مل/دقيقة: eGFR × BSA ÷ 1.73. لا تُدخل كما هي في أي حساب جرعة يعتمد على GFR المقاس.';''')
+# calvert (جرعة كاربوبلاتين) أُوقف مؤقتاً للمراجعة العلمية — انظر tools/calvert.html
 tool('ibw','med','الوزن المثالي والمعدل','IBW وAdjBW حسب Devine',[N('h','الطول (سم)'),N('w','الوزن الفعلي (كجم)'),SEX],r'''
 if(need(v.h,v.w))return MISSING;const ibw=(v.sex==='m'?50:45.5)+2.3*Math.max(0,v.h/2.54-60);
 return rows([['الوزن المثالي',fmt(ibw,1)+' كجم'],['الوزن المعدل',fmt(ibw+0.4*(v.w-ibw),1)+' كجم'],['نسبة الوزن الفعلي للمثالي',fmt(v.w/ibw*100,0)+'%']]);''')
@@ -30,7 +28,7 @@ const s=c>14?'فرط كالسيوم شديد':c>12?'فرط كالسيوم متو
 return '<div class="big">'+fmt(c,2)+' mg/dL</div>'+s;''')
 tool('anc','med','العدد المطلق للعدلات ANC','يحسب ANC ودرجة نقص العدلات حسب CTCAE',[N('wbc','WBC (خلية/ميكرولتر)'),N('n','العدلات %'),N('b','العصويات %',0)],r'''
 if(need(v.wbc,v.n))return MISSING;const a=v.wbc*(v.n+(v.b||0))/100;
-const g=a<500?'درجة 4':a<1000?'درجة 3':a<1500?'درجة 2':a<2000?'درجة 1 (تقريبي)':'طبيعي';
+const g=a<500?'درجة 4':a<1000?'درجة 3':a<1500?'درجة 2':'فوق 1500 (الدرجة 1 تُحدد مقابل الحد الأدنى الطبيعي للمعمل)';
 return '<div class="big">'+fmt(a,0)+' /µL</div>'+g+(a<500?'<br><span class="bad">نقص عدلات شديد: انتبه لحمى نقص العدلات</span>':'');''')
 tool('qtc','med','QTc المصحح','Bazett وFridericia وFramingham وHodges',[N('qt','QT (مللي ثانية)'),N('hr','معدل القلب (نبضة/دقيقة)')],r'''
 if(need(v.qt,v.hr))return MISSING;const rr=60/v.hr;
@@ -47,9 +45,9 @@ if(need(v.vol,v.h)||v.h<=0)return MISSING;return rows([['المعدل',fmt(v.vol
 tool('maint','med','سوائل الصيانة 4-2-1','احتياج السوائل اليومي والساعي بالوزن',[N('w','الوزن (كجم)')],r'''
 if(need(v.w))return MISSING;const w=v.w;const h=w<=10?w*4:w<=20?40+(w-10)*2:60+(w-20);return rows([['الساعي',fmt(h,0)+' مل/ساعة'],['اليومي',fmt(h*24,0)+' مل/يوم']]);''')
 tool('dosewt','med','جرعة حسب الوزن','جرعة مجم/كجم وعدد الجرعات والتركيز',[N('w','الوزن (كجم)'),N('mpk','الجرعة (مجم/كجم)'),N('n','عدد الجرعات يومياً',1),N('conc','التركيز (مجم/مل) اختياري')],r'''
-if(need(v.w,v.mpk,v.n))return MISSING;const d=v.w*v.mpk;let r=[['الجرعة الواحدة',fmt(d,1)+' مجم'],['اليومية',fmt(d*v.n,1)+' مجم']];if(!Number.isNaN(v.conc)&&v.conc>0)r.push(['الحجم للجرعة',fmt(d/v.conc,2)+' مل']);return rows(r);''')
+if(need(v.w,v.mpk,v.n))return MISSING;const d=v.w*v.mpk;let r=[['الجرعة الواحدة',fmt(d,1)+' مجم'],['اليومية',fmt(d*v.n,1)+' مجم']];if(!Number.isNaN(v.conc)&&v.conc>0)r.push(['الحجم للجرعة',fmt(d/v.conc,2)+' مل']);return rows(r)+'<br>حساب فقط: قيمة مجم/كجم يجب أن تأتي من البروتوكول المعتمد.';''')
 tool('dosebsa','med','جرعة حسب BSA وتخفيضها','جرعة مجم/م² مع نسبة تخفيض',[N('bsa','BSA (م²)'),N('d','الجرعة (مجم/م²)'),N('red','نسبة التخفيض %',0),N('cap','حد أقصى للجرعة (اختياري)')],r'''
-if(need(v.bsa,v.d))return MISSING;let f=v.bsa*v.d*(1-(v.red||0)/100);let n='';if(!Number.isNaN(v.cap)&&f>v.cap){f=v.cap;n='<br>تم تطبيق الحد الأقصى.'}return '<div class="big">'+fmt(f,1)+' مجم</div>'+n;''')
+if(need(v.bsa,v.d))return MISSING;let f=v.bsa*v.d*(1-(v.red||0)/100);let n='';if(!Number.isNaN(v.cap)&&f>v.cap){f=v.cap;n='<br>تم تطبيق الحد الأقصى.'}return '<div class="big">'+fmt(f,1)+' مجم</div>'+n+'<br>حساب فقط: قيمة مجم/م² ونسبة التخفيض والحد الأقصى يجب أن تأتي من البروتوكول المعتمد.';''')
 tool('childpugh','med','Child-Pugh','تصنيف وظائف الكبد',[N('bil','البيليروبين (mg/dL)'),N('alb','الألبومين (g/dL)'),N('inr','INR'),S('asc','الاستسقاء',[('لا يوجد','1'),('خفيف','2'),('متوسط-شديد','3')]),S('enc','اعتلال الدماغ',[('لا يوجد','1'),('درجة 1-2','2'),('درجة 3-4','3')])],r'''
 if(need(v.bil,v.alb,v.inr))return MISSING;const s=(v.bil<2?1:v.bil<=3?2:3)+(v.alb>3.5?1:v.alb>=2.8?2:3)+(v.inr<1.7?1:v.inr<=2.3?2:3)+(+v.asc)+(+v.enc);
 return '<div class="big">'+s+' نقطة: الفئة '+(s<=6?'A':s<=9?'B':'C')+'</div>';''')
@@ -61,8 +59,8 @@ tool('tumdt','med','زمن مضاعفة الورم','Td = t·ln2 / ln(V2/V1)، �
 if(need(v.d1,v.d2,v.t))return MISSING;const v1=Math.PI/6*Math.pow(v.d1,3),v2=Math.PI/6*Math.pow(v.d2,3);
 if(v2===v1)return 'لا تغير في الحجم.';const td=v.t*Math.log(2)/Math.log(v2/v1);
 return rows([['الحجم الأول',fmt(v1,0)+' مم³'],['الحجم الثاني',fmt(v2,0)+' مم³'],['زمن المضاعفة',td>0?fmt(td,0)+' يوم':'سالب: الورم ينكمش (نصف العمر '+fmt(-td,0)+' يوم)']]);''')
-tool('anthra','med','الجرعة التراكمية للأنثراسيكلين','تحويل إلى مكافئ دوكسوروبيسين',[S('dr','الدواء',[('Doxorubicin','1'),('Epirubicin','0.67'),('Daunorubicin','0.5'),('Idarubicin','5'),('Mitoxantrone','4')]),N('dose','الجرعة (مجم/م²)'),N('n','عدد الدورات'),N('prev','جرعة سابقة مكافئة (مجم/م²)',0)],r'''
-if(need(v.dose,v.n))return MISSING;const t=v.dose*v.n*(+v.dr)+(v.prev||0);return '<div class="big">'+fmt(t,0)+' مجم/م² مكافئ دوكسوروبيسين</div>الحد الشائع المرجعي 450-550 مجم/م². راجع البروتوكول وعوامل الخطر القلبية.';''')
+tool('anthra','med','الجرعة التراكمية للأنثراسيكلين','تحويل إلى مكافئ دوكسوروبيسين (معاملات BC Cancer 2025 وeviQ)',[S('dr','الدواء',[('Doxorubicin','1'),('Epirubicin','0.67'),('Daunorubicin','0.5'),('Idarubicin','5'),('Mitoxantrone','10')]),N('dose','الجرعة (مجم/م²)'),N('n','عدد الدورات'),N('prev','جرعة سابقة مكافئة (مجم/م²)',0)],r'''
+if(need(v.dose,v.n))return MISSING;const t=v.dose*v.n*(+v.dr)+(v.prev||0);return '<div class="big">'+fmt(t,0)+' مجم/م² مكافئ دوكسوروبيسين</div>المعاملات المستخدمة: دوكسوروبيسين 1، إيبيروبيسين 0.67، داونوروبيسين 0.5، إيداروبيسين 5، ميتوكسانترون 10 (BC Cancer 2025 / eviQ). حدود المراقبة تختلف بين المراجع: 450-550 مجم/م² للدوكسوروبيسين في المراجع الكلاسيكية، و300 مجم/م² كحد مراقبة عند BC Cancer. القرار يعتمد على البروتوكول وعوامل الخطر القلبية.';''')
 tool('recist','med','RECIST 1.1 مبسط','تقييم الاستجابة من مجموع أقطار الأورام الهدف (مم)',[N('base','المجموع الأساسي'),N('nadir','أقل مجموع سابق (Nadir)'),N('cur','المجموع الحالي'),K('newl','ظهور آفة جديدة')],r'''
 if(need(v.base,v.nadir,v.cur))return MISSING;const fb=(v.cur-v.base)/v.base*100,fn=v.nadir>0?(v.cur-v.nadir)/v.nadir*100:0;
 let r;if(v.newl||(fn>=20&&v.cur-v.nadir>=5))r='PD تقدم المرض';else if(v.cur===0)r='CR استجابة كاملة (للآفات الهدف، تحقق من غير الهدف والعقد)';else if(fb<=-30)r='PR استجابة جزئية';else r='SD استقرار';
@@ -101,7 +99,7 @@ tool('edd','med','موعد الولادة المتوقع','قاعدة Naegele م
 if(!v.lmp)return MISSING;const l=new Date(v.lmp+'T00:00:00'),e=new Date(l);e.setDate(e.getDate()+280);const ga=Math.floor((Date.now()-l)/864e5);
 return rows([['الموعد المتوقع',e.toLocaleDateString('ar-EG',{dateStyle:'full'})],['عمر الحمل الآن',ga>=0&&ga<300?Math.floor(ga/7)+' أسبوع و '+ga%7+' يوم':'—']]);''')
 tool('perfstat','med','مقياس ECOG وكارنوفسكي','مرجع سريع مع التحويل التقريبي',[S('e','ECOG',[('0','0'),('1','1'),('2','2'),('3','3'),('4','4')],'1')],r'''
-const d={0:'نشيط تماماً بلا قيود (KPS 100)',1:'قيد على النشاط الشاق، يمشي ويعمل عملاً خفيفاً (KPS 80-90)',2:'يمشي ويعتني بنفسه، لا يعمل، في السرير أقل من 50% من اليوم (KPS 60-70)',3:'رعاية ذاتية محدودة، في السرير أو الكرسي أكثر من 50% (KPS 40-50)',4:'عاجز تماماً ملازم للسرير (KPS 10-30)'};return '<div class="big">ECOG '+v.e+'</div>'+d[v.e];''',live=True)
+const d={0:'نشيط تماماً بلا قيود (KPS 90-100)',1:'قيد على النشاط الشاق، يمشي ويعمل عملاً خفيفاً (KPS 70-80)',2:'يمشي ويعتني بنفسه، لا يعمل، في السرير أقل من 50% من اليوم (KPS 50-60)',3:'رعاية ذاتية محدودة، في السرير أو الكرسي أكثر من 50% (KPS 30-40)',4:'عاجز تماماً ملازم للسرير (KPS 10-20)'};return '<div class="big">ECOG '+v.e+'</div>'+d[v.e];''',live=True)
 tool('bsaweightloss','med','نسبة فقدان الوزن','فقدان الوزن خلال فترة العلاج',[N('a','الوزن السابق'),N('b','الوزن الحالي')],r'''
 if(need(v.a,v.b))return MISSING;const p=(v.a-v.b)/v.a*100;return '<div class="big">'+fmt(p,1)+'%</div>'+(p>=10?'<span class="bad">فقدان 10% أو أكثر مهم سريرياً</span>':p>=5?'<span class="warn">فقدان 5% أو أكثر</span>':'');''')
 tool('temp','med','الحرارة مئوي وفهرنهايت','تحويل ثنائي الاتجاه',[N('c','مئوي'),N('f','فهرنهايت')],r'''
